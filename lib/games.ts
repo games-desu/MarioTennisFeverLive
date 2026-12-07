@@ -28,9 +28,9 @@ export const GAMES: GameDef[] = [
     twitchCategory: "Mario Tennis Fever",
     // 「マリテニフィーバー」は略称。「マリオテニス7 フィーバー」は実際の配信タイトルにあった表記
     ytKeywords: ["マリオテニスフィーバー", "マリテニフィーバー", "マリオテニス7フィーバー", "mario tennis fever"],
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    dotClass: "bg-emerald-500",
-    chartColor: "#1f9d4d",
+    badgeClass: "bg-lime-50 text-lime-800 border-lime-200",
+    dotClass: "bg-lime-500",
+    chartColor: "#536B00", // アイコンの黄緑を濃くした色(2026-12-07。それまでの #1f9d4d は SENSEKI FEVER の緑だった)
   },
   {
     id: "aces",

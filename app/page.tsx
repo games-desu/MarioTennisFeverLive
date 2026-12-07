@@ -5,8 +5,6 @@ import Link from "next/link";
 import StreamList from "./components/StreamList";
 import YesterdayHighlights from "./components/YesterdayHighlights";
 import TournamentSpotlight from "./components/TournamentSpotlight";
-import ThemeToggle from "./components/ThemeToggle";
-import LangToggle from "./components/LangToggle";
 import { useLang } from "./components/LocaleProvider";
 import type { StreamSnapshot } from "@/lib/types";
 import { GAMES, gameLabel, gameFullName, type GameId } from "@/lib/games";
@@ -147,24 +145,84 @@ export default function Home() {
   // 選んでいたタグの配信が全部終わったら、空の一覧を見せずに絞り込みを外す
   const activeTag = tag && tagCounts.has(tag) ? tag : null;
 
+  // 人数・配信数・本日ピークの枠。スマホは一覧の上、PC は右の列に出す
+  const scoreboard = (
+    <>
+        {/* ヒーロー：いま配信中の合算視聴者＋前回比＋プラットフォーム内訳 */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-baseline">
+            <span className="text-xs text-slate-500">{t("home.liveNow")}</span>
+            {delta !== null && (
+              <span
+                title={t("home.vsLastTitle")}
+                className={`ml-auto text-xs font-bold tabular-nums ${
+                  delta > 0 ? "text-emerald-600" : delta < 0 ? "text-amber-600" : "text-slate-400"
+                }`}
+              >
+                {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${Math.abs(delta)}` : "→ ±0"}
+                <span className="ml-1 font-normal text-slate-400">{t("home.vsLast")}</span>
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="font-num text-[44px] font-extrabold tabular-nums leading-none text-slate-900 sm:text-[56px]">
+              {grandTotal.toLocaleString("ja-JP")}
+            </span>
+            <span className="text-sm text-slate-500">{t("home.watching")}</span>
+          </div>
+          {/* プラットフォーム内訳バー */}
+          <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="bg-youtube" style={{ width: `${ytPct}%` }} />
+            <div className="bg-twitch" style={{ width: `${twPct}%` }} />
+          </div>
+          <div className="mt-1.5 flex gap-3 text-[11px]">
+            <span className="inline-flex items-center gap-1 text-youtube">
+              <span className="h-1.5 w-1.5 rounded-full bg-youtube" />
+              YouTube <span className="font-bold tabular-nums">{ytViewers.toLocaleString("ja-JP")}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-twitch">
+              <span className="h-1.5 w-1.5 rounded-full bg-twitch" />
+              Twitch <span className="font-bold tabular-nums">{twViewers.toLocaleString("ja-JP")}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* 配信数 ・ 本日ピーク */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="text-xs text-slate-500">{t("home.streams")}</div>
+            <div className="mt-0.5 font-num text-[34px] font-extrabold tabular-nums leading-tight text-slate-900">
+              {streamCount}
+              {lang === "ja" && <span className="ml-1 text-xs font-normal text-slate-400">本</span>}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-400">
+              YouTube {youtube.length}・Twitch {twitch.length}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="text-xs text-slate-500">{t("home.todayPeak")}</div>
+            <div className="mt-0.5 font-num text-[34px] font-extrabold tabular-nums leading-tight text-slate-900">
+              {peakViewers != null ? peakViewers.toLocaleString("ja-JP") : "—"}
+              {lang === "ja" && <span className="ml-1 text-xs font-normal text-slate-400">人</span>}
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-400">
+              {peakAt
+                ? lang === "en"
+                  ? `around ${jstTime(peakAt)} JST`
+                  : `${jstTime(peakAt)} ごろ`
+                : t("home.counting")}
+            </div>
+          </div>
+        </div>
+      </>
+  );
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10 lg:max-w-6xl 2xl:max-w-7xl">
       {/* ヘッダー */}
       <header className="mb-5">
-        {/* 幅が足りないときはピル群を丸ごと2行目に折り返す（ピル内の縦折れ防止） */}
-        <div className="mb-3 flex flex-wrap items-center gap-3 gap-y-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/icon-192.png"
-            alt="FEVER LIVE"
-            width={48}
-            height={48}
-            className="h-12 w-12 rounded-xl shadow-sm"
-          />
-          <span className="whitespace-nowrap text-xl font-black tracking-tight text-brand sm:text-2xl">
-            FEVER LIVE
-          </span>
-          <div className="ml-auto flex items-center gap-2">
+        {/* 更新状態のピル(配信中は赤いLIVE)と管理者リンク。サイト名とページの行き先は共通ヘッダーにある */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
             {/* 更新状態のピル。配信中は赤いLIVE、0件なら控えめに更新時刻だけ表示 */}
             {streamCount > 0 ? (
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-600">
@@ -188,35 +246,11 @@ export default function Home() {
                 {t("home.admin")}
               </Link>
             )}
-            <LangToggle />
-            <ThemeToggle />
-          </div>
         </div>
-        {/* 他ページへの導線。他ページと同じく上部に置いて目立たせる */}
-        <nav className="mb-3 flex flex-wrap items-center gap-2">
-          <Link
-            href="/analytics"
-            className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-          >
-            {t("nav.analytics")}
-          </Link>
-          <Link
-            href="/history"
-            className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-          >
-            {t("nav.history")}
-          </Link>
-          <Link
-            href="/streamers"
-            className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-          >
-            {t("nav.streamers")}
-          </Link>
-        </nav>
         <h1 className="text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-3xl">
           {t("home.title")}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-500">
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-500">
           {lang === "en" ? (
             <>
               Tracking live Mario Tennis series streams (
@@ -229,7 +263,7 @@ export default function Home() {
             </>
           )}
         </p>
-        <ul className="mt-2 space-y-1 text-xs leading-relaxed text-slate-400">
+        <ul className="mt-2 max-w-3xl space-y-1 text-xs leading-relaxed text-slate-400">
           {lang === "en" ? (
             <>
               <li>
@@ -260,13 +294,16 @@ export default function Home() {
         </ul>
       </header>
 
+      {/* PC(lg 以上)は左に配信一覧、右に人数と昨日の見どころ。スマホは枠を消して order で今までの縦の順に並べる */}
+      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+      <div className="contents lg:block lg:min-w-0">
       {/* タイトル切り替えタブ */}
-      <div className="mb-4 flex flex-wrap items-center gap-1">
+      <div className="order-1 mb-4 flex flex-wrap items-center gap-1 lg:order-none">
         <button
           onClick={() => setGame("all")}
           className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
             game === "all"
-              ? "border-brand bg-brand/10 text-brand"
+              ? "chip-on"
               : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
           }`}
         >
@@ -288,81 +325,16 @@ export default function Home() {
         ))}
       </div>
 
-      {/* スコアボード */}
-      <div className="mb-5 space-y-2.5">
-        {/* ヒーロー：いま配信中の合算視聴者＋前回比＋プラットフォーム内訳 */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-baseline">
-            <span className="text-xs text-slate-500">{t("home.liveNow")}</span>
-            {delta !== null && (
-              <span
-                title={t("home.vsLastTitle")}
-                className={`ml-auto text-xs font-bold tabular-nums ${
-                  delta > 0 ? "text-emerald-600" : delta < 0 ? "text-amber-600" : "text-slate-400"
-                }`}
-              >
-                {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${Math.abs(delta)}` : "→ ±0"}
-                <span className="ml-1 font-normal text-slate-400">{t("home.vsLast")}</span>
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-3xl font-black tabular-nums leading-none text-slate-900 sm:text-4xl">
-              {grandTotal.toLocaleString("ja-JP")}
-            </span>
-            <span className="text-sm text-slate-500">{t("home.watching")}</span>
-          </div>
-          {/* プラットフォーム内訳バー */}
-          <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div className="bg-youtube" style={{ width: `${ytPct}%` }} />
-            <div className="bg-twitch" style={{ width: `${twPct}%` }} />
-          </div>
-          <div className="mt-1.5 flex gap-3 text-[11px]">
-            <span className="inline-flex items-center gap-1 text-youtube">
-              <span className="h-1.5 w-1.5 rounded-full bg-youtube" />
-              YouTube <span className="font-bold tabular-nums">{ytViewers.toLocaleString("ja-JP")}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-twitch">
-              <span className="h-1.5 w-1.5 rounded-full bg-twitch" />
-              Twitch <span className="font-bold tabular-nums">{twViewers.toLocaleString("ja-JP")}</span>
-            </span>
-          </div>
-        </div>
-
-        {/* 配信数 ・ 本日ピーク */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="text-xs text-slate-500">{t("home.streams")}</div>
-            <div className="mt-0.5 text-2xl font-black tabular-nums text-slate-900">
-              {streamCount}
-              {lang === "ja" && <span className="ml-1 text-xs font-normal text-slate-400">本</span>}
-            </div>
-            <div className="mt-0.5 text-[11px] text-slate-400">
-              YouTube {youtube.length}・Twitch {twitch.length}
-            </div>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-            <div className="text-xs text-slate-500">{t("home.todayPeak")}</div>
-            <div className="mt-0.5 text-2xl font-black tabular-nums text-slate-900">
-              {peakViewers != null ? peakViewers.toLocaleString("ja-JP") : "—"}
-              {lang === "ja" && <span className="ml-1 text-xs font-normal text-slate-400">人</span>}
-            </div>
-            <div className="mt-0.5 text-[11px] text-slate-400">
-              {peakAt
-                ? lang === "en"
-                  ? `around ${jstTime(peakAt)} JST`
-                  : `${jstTime(peakAt)} ごろ`
-                : t("home.counting")}
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* スコアボード(スマホではここ。PC では右の列に同じものを出す) */}
+      <div className="order-2 mb-5 space-y-2.5 lg:hidden">{scoreboard}</div>
 
       {/* 大会看板（SENSEKI FEVER）に登録された大会の時間帯だけ出る特設枠 */}
-      <TournamentSpotlight streams={[...youtube, ...twitch]} game={game} />
+      <div className="order-3 lg:order-none">
+        <TournamentSpotlight streams={[...youtube, ...twitch]} game={game} />
+      </div>
 
       {/* コントロール */}
-      <div className="mb-4 flex flex-wrap items-center gap-y-2 px-1">
+      <div className="order-4 mb-4 flex flex-wrap items-center gap-y-2 px-1 lg:order-none">
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-xs text-slate-400">{t("home.sort")}</span>
           {(["viewers", "name", "elapsed"] as const).map((k) => (
@@ -371,7 +343,7 @@ export default function Home() {
               onClick={() => setSortKey(k)}
               className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                 sortKey === k
-                  ? "border-brand bg-brand/10 text-brand"
+                  ? "chip-on"
                   : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -387,7 +359,7 @@ export default function Home() {
               onClick={() => setTag(null)}
               className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                 activeTag === null
-                  ? "border-brand bg-brand/10 text-brand"
+                  ? "chip-on"
                   : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -399,7 +371,7 @@ export default function Home() {
                 onClick={() => setTag(activeTag === x.id ? null : x.id)}
                 className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                   activeTag === x.id
-                    ? "border-brand bg-brand/10 text-brand"
+                    ? "chip-on"
                     : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
                 }`}
               >
@@ -411,6 +383,7 @@ export default function Home() {
         )}
       </div>
 
+      <div className="order-5 lg:order-none">
       {error && (
         <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
           {t("common.fetchError")}
@@ -428,8 +401,16 @@ export default function Home() {
           tag={activeTag}
         />
       )}
+      </div>
+      </div>
 
-      <YesterdayHighlights game={game} />
+      <div className="contents lg:sticky lg:top-4 lg:block">
+        <div className="order-2 hidden space-y-2.5 lg:block">{scoreboard}</div>
+        <div className="order-6 lg:order-none">
+          <YesterdayHighlights game={game} compact />
+        </div>
+      </div>
+      </div>
 
       <footer className="mt-8 space-y-3 border-t border-slate-200 pt-4">
         {/* 取得・更新タイミング（サーバーの収集と、この画面の再読込は別物） */}

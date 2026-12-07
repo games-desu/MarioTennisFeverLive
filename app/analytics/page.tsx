@@ -13,7 +13,6 @@ import {
   Legend,
 } from "recharts";
 import { GAMES, gameLabel, type GameId } from "@/lib/games";
-import LangToggle from "../components/LangToggle";
 import { useLang } from "../components/LocaleProvider";
 import { intlLocale, tr, type Lang } from "@/lib/i18n";
 import { trackOutbound } from "@/lib/track";
@@ -267,11 +266,20 @@ const COL_ALIGN = "sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:items-start";
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl bg-slate-50 p-3 text-center">
-      <div className="text-2xl font-black tabular-nums text-slate-900 sm:text-3xl">{value}</div>
+      <div className="font-num text-[32px] font-extrabold tabular-nums leading-tight text-slate-900 sm:text-[40px]">{value}</div>
       <div className="mt-1 text-[11px] text-slate-500">{label}</div>
       {sub && <div className="mt-0.5 text-[10px] text-slate-400">{sub}</div>}
     </div>
   );
+}
+
+// ヒートマップの色。少ない=アイコンの黄緑、多い=濃い黄緑(#3F5200)。0〜1 の割合を渡す
+function heatColor(x: number): string {
+  const a = [199, 226, 27];
+  const b = [63, 82, 0];
+  const t = Math.max(0, Math.min(1, x));
+  const c = a.map((v, k) => Math.round(v + (b[k] - v) * t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
 export default function AnalyticsPage() {
@@ -349,38 +357,15 @@ export default function AnalyticsPage() {
   const COLLAPSED = 8;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.home")}
-        </Link>
-        <Link
-          href="/history"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.history")}
-        </Link>
-        <Link
-          href="/streamers"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.streamers")}
-        </Link>
-        <span className="ml-auto">
-          <LangToggle />
-        </span>
-      </div>
-      <h1 className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+    <main className="mx-auto max-w-3xl px-4 lg:max-w-6xl 2xl:max-w-7xl py-6 sm:py-10">
+      <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
         {lang === "en" ? (
           <>
-            Stream <span className="text-brand">Rankings</span> &amp; Records
+            Stream Rankings &amp; Records
           </>
         ) : (
           <>
-            配信<span className="text-brand">ランキング</span>・記録
+            配信ランキング・記録
           </>
         )}
       </h1>
@@ -394,7 +379,7 @@ export default function AnalyticsPage() {
             onClick={() => setGame("all")}
             className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
               game === "all"
-                ? "border-brand bg-brand/10 text-brand"
+                ? "chip-on"
                 : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
             }`}
           >
@@ -423,7 +408,7 @@ export default function AnalyticsPage() {
               onClick={() => setPlatform(p.key)}
               className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                 platform === p.key
-                  ? "border-brand bg-brand/10 text-brand"
+                  ? "chip-on"
                   : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -449,7 +434,7 @@ export default function AnalyticsPage() {
                 }
                 className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                   days === r.days
-                    ? "border-brand bg-brand/10 text-brand"
+                    ? "chip-on"
                     : enabled
                       ? "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
                       : "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300"
@@ -513,8 +498,10 @@ export default function AnalyticsPage() {
             />
           </div>
 
+          {/* PC(lg 以上)はハイライトと日別の推移を左右に並べる */}
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
           {/* 配信ハイライト（記録） */}
-          <section className="mt-6">
+          <section className="mt-6 min-w-0">
             <h2 className="mb-1 text-sm font-black text-slate-700">{t("an.highlights")}</h2>
             <p className="mb-2 text-[11px] text-slate-400">
               {t("an.highlightsDesc")} {t("an.highlightsLinkNote")}
@@ -596,7 +583,7 @@ export default function AnalyticsPage() {
           </section>
 
           {/* 盛り上がり推移 */}
-          <section className="mt-6">
+          <section className="mt-6 min-w-0">
             <h2 className="mb-1 text-sm font-black text-slate-700">{t("an.activity")}</h2>
             <p className="mb-2 text-[11px] text-slate-400">{t("an.activityDesc")}</p>
             <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
@@ -607,25 +594,27 @@ export default function AnalyticsPage() {
               ) : (
                 <ResponsiveContainer width="100%" height={280}>
                   <LineChart data={activityChart} margin={{ top: 8, right: 12, bottom: 8, left: -12 }}>
-                    <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-                    <XAxis dataKey="t" tick={{ fill: "#94a3b8", fontSize: 11 }} minTickGap={32} stroke="#e2e8f0" />
-                    <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} allowDecimals={false} stroke="#e2e8f0" />
+                    <CartesianGrid stroke="#DCDFD3" strokeDasharray="3 3" />
+                    <XAxis dataKey="t" tick={{ fill: "#80866F", fontSize: 11 }} minTickGap={32} stroke="#DCDFD3" />
+                    <YAxis tick={{ fill: "#80866F", fontSize: 11 }} allowDecimals={false} stroke="#DCDFD3" />
                     <Tooltip
                       contentStyle={{
                         background: "#fff",
-                        border: "1px solid #e2e8f0",
+                        border: "1px solid #DCDFD3",
                         borderRadius: 12,
                         fontSize: 12,
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: 11, color: "#475569" }} />
-                    <Line type="monotone" dataKey={peakKey} stroke="#16a34a" strokeWidth={2} dot={false} isAnimationActive={false} />
-                    <Line type="monotone" dataKey={avgKey} stroke="#0ea5e9" strokeWidth={2} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+                    <Legend wrapperStyle={{ fontSize: 11, color: "#4C5143" }} />
+                    <Line type="monotone" dataKey={peakKey} stroke="#536B00" strokeWidth={2} dot={false} isAnimationActive={false} />
+                    <Line type="monotone" dataKey={avgKey} stroke="#80866F" strokeWidth={2} strokeDasharray="4 3" dot={false} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               )}
             </div>
           </section>
+
+          </div>
 
           {/* ヒートマップ */}
           <section className="mt-6">
@@ -659,7 +648,7 @@ export default function AnalyticsPage() {
                             }
                             style={{
                               background:
-                                intensity === 0 ? "var(--heat-empty, #f1f5f9)" : `rgba(22,163,74,${0.12 + intensity * 0.88})`,
+                                intensity === 0 ? "var(--heat-empty, #E9EBE3)" : heatColor(intensity),
                             }}
                           />
                         </div>
@@ -669,9 +658,9 @@ export default function AnalyticsPage() {
                 ))}
                 <div className="mt-2 flex items-center justify-end gap-1.5 text-[10px] text-slate-400">
                   {t("an.less")}
-                  <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: "rgba(22,163,74,0.2)" }} />
-                  <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: "rgba(22,163,74,0.55)" }} />
-                  <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: "rgba(22,163,74,1)" }} />
+                  <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: heatColor(0.15) }} />
+                  <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: heatColor(0.55) }} />
+                  <span className="h-2.5 w-3.5 rounded-[2px]" style={{ background: heatColor(1) }} />
                   {t("an.more")}
                 </div>
               </div>

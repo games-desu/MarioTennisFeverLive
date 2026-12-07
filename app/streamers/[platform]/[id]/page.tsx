@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import LangToggle from "../../../components/LangToggle";
 import { useLang } from "../../../components/LocaleProvider";
 import FlIcon from "../../../components/FlIcon";
 import RecordCard from "../../../components/RecordCard";
@@ -207,35 +206,20 @@ export default function StreamerDetailPage() {
   const extUrl = channelUrl(platform, channelId);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/streamers"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.streamers")}
-        </Link>
-        <Link
-          href="/analytics"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.analytics")}
-        </Link>
-        <span className="ml-auto">
-          <LangToggle />
-        </span>
-      </div>
-
+    <main className="mx-auto max-w-3xl px-4 lg:max-w-6xl 2xl:max-w-7xl py-6 sm:py-10">
       {loading ? (
         <div className="py-20 text-center text-slate-400">{t("common.loading")}</div>
       ) : !hasData ? (
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-400 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-400 shadow-sm">
           {t("st.notFound")}
         </div>
       ) : (
         <>
+          {/* PC(lg 以上)は左に基本情報・記録・グラフ、右に直近の配信 */}
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+          <div className="min-w-0">
           {/* ヘッダー：基本情報 */}
-          <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-3">
               {d?.channel?.thumbnail_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -389,7 +373,7 @@ export default function StreamerDetailPage() {
                 onClick={() => setDays(r.days)}
                 className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                   days === r.days
-                    ? "border-brand bg-brand/10 text-brand"
+                    ? "chip-on"
                     : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
                 }`}
               >
@@ -409,7 +393,7 @@ export default function StreamerDetailPage() {
                 : undefined;
             return (
               <>
-                <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-5 sm:p-4">
+                <div className="mt-3 grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-5 sm:p-4 lg:grid-cols-3">
                   <Stat
                     label={t("st.kpiHours")}
                     value={`${fmt(d?.stats?.stream_hours)}h`}
@@ -464,7 +448,7 @@ export default function StreamerDetailPage() {
                     className="flex-1 rounded-[1px]"
                     style={{
                       height: Math.max(2, (v / profile.hourMax) * 56),
-                      background: v === 0 ? "#e2e8f0" : `rgba(${pfRgb(platform)},${0.35 + (v / profile.hourMax) * 0.65})`,
+                      background: v === 0 ? "#DCDFD3" : `rgba(${pfRgb(platform)},${0.35 + (v / profile.hourMax) * 0.65})`,
                     }}
                   />
                 ))}
@@ -495,7 +479,7 @@ export default function StreamerDetailPage() {
                           height: Math.max(2, (v / profile.dowMax) * 44),
                           background:
                             v === 0
-                              ? "#e2e8f0"
+                              ? "#DCDFD3"
                               : `rgba(${pfRgb(platform)},${0.35 + (v / profile.dowMax) * 0.65})`,
                         }}
                       />
@@ -513,8 +497,10 @@ export default function StreamerDetailPage() {
             </div>
           </div>
 
+          </div>
+
           {/* 直近の配信 */}
-          <section className="mt-4">
+          <section className="mt-4 min-w-0 lg:mt-0">
             <h2 className="mb-2 text-sm font-black text-slate-700">{t("st.recent")}</h2>
             <div className="rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:p-3">
               {(d?.recent ?? []).length === 0 ? (
@@ -602,6 +588,7 @@ export default function StreamerDetailPage() {
             </div>
             <p className="mt-2 text-[11px] text-slate-400">{t("an.highlightsLinkNote")}</p>
           </section>
+          </div>
 
           <p className="mt-6 border-t border-slate-200 pt-4 text-xs leading-relaxed text-slate-400">
             {t("st.dataNote")} {t("common.disclaimerShort")}

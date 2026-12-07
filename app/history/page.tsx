@@ -13,7 +13,6 @@ import {
 } from "recharts";
 import Timeline, { type Session } from "./Timeline";
 import { GAMES, gameLabel, type GameId } from "@/lib/games";
-import LangToggle from "../components/LangToggle";
 import { useLang } from "../components/LocaleProvider";
 import { intlLocale, type Lang } from "@/lib/i18n";
 
@@ -35,7 +34,8 @@ const PLATFORMS: { key: Platform; label: string | null }[] = [
   { key: "youtube", label: "YouTube" },
   { key: "twitch", label: "Twitch" },
 ];
-const BRAND = "#1f9d4d";
+const BRAND = "#536B00"; // 濃い黄緑(tailwind の brand と同じ)
+const BALL = "#C7E21B"; // アイコンの黄緑。「すべて」のときのグラフの面
 const YOUTUBE = "#e62117";
 const TWITCH = "#9146ff";
 
@@ -99,36 +99,19 @@ export default function HistoryPage() {
   const peak = points.reduce((m, p) => Math.max(m, p.total), 0);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.home")}
-        </Link>
-        <Link
-          href="/analytics"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.analytics")}
-        </Link>
-        <span className="ml-auto">
-          <LangToggle />
-        </span>
-      </div>
-      <h1 className="mt-3 text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+    <main className="mx-auto max-w-3xl px-4 lg:max-w-6xl 2xl:max-w-7xl py-6 sm:py-10">
+      <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
         {lang === "en" ? (
           <>
-            Viewer <span className="text-brand">Trends</span>
+            Viewer Trends
           </>
         ) : (
           <>
-            視聴者数の<span className="text-brand">推移</span>
+            視聴者数の推移
           </>
         )}
       </h1>
-      <p className="mt-2 text-sm text-slate-500">{t("hist.subtitle")}</p>
+      <p className="mt-2 max-w-3xl text-sm text-slate-500">{t("hist.subtitle")}</p>
 
       {/* コントロール */}
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -138,7 +121,7 @@ export default function HistoryPage() {
             onClick={() => setGame("all")}
             className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
               game === "all"
-                ? "border-brand bg-brand/10 text-brand"
+                ? "chip-on"
                 : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
             }`}
           >
@@ -171,7 +154,7 @@ export default function HistoryPage() {
                     ? "border-twitch bg-twitch/10 text-twitch"
                     : p.key === "youtube"
                       ? "border-youtube bg-youtube/10 text-youtube"
-                      : "border-brand bg-brand/10 text-brand"
+                      : "chip-on"
                   : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -187,7 +170,7 @@ export default function HistoryPage() {
               onClick={() => setHours(r.hours)}
               className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
                 hours === r.hours
-                  ? "border-brand bg-brand/10 text-brand"
+                  ? "chip-on"
                   : "border-slate-200 bg-white text-slate-500 hover:text-slate-700"
               }`}
             >
@@ -222,22 +205,22 @@ export default function HistoryPage() {
             <AreaChart data={points} margin={{ top: 8, right: 12, bottom: 4, left: -12 }}>
               <defs>
                 <linearGradient id="totalFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={accent} stopOpacity={0.35} />
-                  <stop offset="100%" stopColor={accent} stopOpacity={0.04} />
+                  <stop offset="0%" stopColor={accent === BRAND ? BALL : accent} stopOpacity={accent === BRAND ? 0.6 : 0.35} />
+                  <stop offset="100%" stopColor={accent === BRAND ? BALL : accent} stopOpacity={0.05} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="#DCDFD3" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="t"
                 type="number"
                 scale="time"
                 domain={[winStart, winEnd]}
                 tickFormatter={(v) => jstAxis(v as number, hours, lang)}
-                tick={{ fill: "#94a3b8", fontSize: 11 }}
+                tick={{ fill: "#80866F", fontSize: 11 }}
                 minTickGap={40}
-                stroke="#e2e8f0"
+                stroke="#DCDFD3"
               />
-              <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} allowDecimals={false} stroke="#e2e8f0" width={44} />
+              <YAxis tick={{ fill: "#80866F", fontSize: 11 }} allowDecimals={false} stroke="#DCDFD3" width={44} />
               <Tooltip content={<TotalTip accent={accent} />} />
               <Area
                 type="monotone"

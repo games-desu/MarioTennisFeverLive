@@ -19,7 +19,7 @@ export interface Session {
 
 // 行頭のドット＝プラットフォーム（YouTube/Twitch）。帯の色＝ゲームタイトル。
 const PF_COLOR = { youtube: "#e62117", twitch: "#9146ff" } as const;
-const NO_GAME_COLOR = "#94a3b8"; // タイトル不明（判別前の古いデータ）用
+const NO_GAME_COLOR = "#80866F"; // タイトル不明（判別前の古いデータ）用
 const LABEL_W = 88; // チャンネル名カラムの幅(px)
 const RLABEL_W = 72; // 右端の名前カラムの幅(px・sm以上のみ表示)。sm:right-[72px] と一致必須
 const MIN_BAR = 6; // 帯の最小幅(px)。1点しか観測できなかった配信も見えるようにする

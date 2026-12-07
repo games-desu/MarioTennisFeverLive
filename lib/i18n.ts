@@ -24,6 +24,12 @@ const DICT = {
   "nav.history": { ja: "推移 →", en: "Trends →" },
   "nav.streamers": { ja: "配信者検索 →", en: "Find streamers →" },
   "nav.about": { ja: "このアプリについて", en: "About this app" },
+  // 共通ヘッダーのタブ(app/components/SiteHeader.tsx)
+  "tab.label": { ja: "ページ", en: "Pages" },
+  "tab.live": { ja: "配信中", en: "Live" },
+  "tab.history": { ja: "推移", en: "Trends" },
+  "tab.analytics": { ja: "ランキング・記録", en: "Rankings & Records" },
+  "tab.streamers": { ja: "配信者", en: "Streamers" },
 
   // 配信者検索・詳細
   "st.title": { ja: "配信者検索", en: "Streamer Search" },

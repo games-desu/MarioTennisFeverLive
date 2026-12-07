@@ -71,7 +71,14 @@ function Icon({ r, size = 32 }: { r: Row; size?: number }) {
   );
 }
 
-export default function YesterdayHighlights({ game }: { game: "all" | GameId }) {
+// compact: トップの PC 表示で右の細い列に置くとき、中の2列を1列にする
+export default function YesterdayHighlights({
+  game,
+  compact = false,
+}: {
+  game: "all" | GameId;
+  compact?: boolean;
+}) {
   const { lang, t } = useLang();
   const [data, setData] = useState<Highlights | null>(null);
 
@@ -121,13 +128,13 @@ export default function YesterdayHighlights({ game }: { game: "all" | GameId }) 
     "flex items-center gap-2.5 rounded-xl px-1.5 py-1.5 transition hover:bg-slate-50";
 
   return (
-    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className={`${compact ? "mt-6 lg:mt-4" : "mt-6"} rounded-2xl border border-slate-200 bg-white p-4 shadow-sm`}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <h2 className="text-base font-black text-slate-800">{heading}</h2>
         <span className="text-xs text-slate-400">{summary}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${compact ? "lg:grid-cols-1" : ""}`}>
         <div className="min-w-0">
           <h3 className={sectionTitle}>{t("home.hlTop")}</h3>
           <ol className="space-y-0.5">

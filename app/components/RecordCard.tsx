@@ -64,7 +64,7 @@ export default function RecordCard({
         {!open && (
           <button
             onClick={() => setOpen(true)}
-            className={`${btn} shrink-0 border-brand bg-brand/10 text-brand hover:bg-brand/20`}
+            className={`${btn} shrink-0 chip-on hover:opacity-85`}
           >
             {t("st.cardMake")}
           </button>
@@ -106,7 +106,7 @@ export default function RecordCard({
               href={xUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`${btn} border-brand bg-brand/10 text-brand hover:bg-brand/20`}
+              className={`${btn} chip-on hover:opacity-85`}
             >
               {t("st.cardPostX")}
             </a>

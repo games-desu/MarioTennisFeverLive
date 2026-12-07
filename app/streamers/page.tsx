@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import LangToggle from "../components/LangToggle";
 import { useLang } from "../components/LocaleProvider";
 import type { Lang } from "@/lib/i18n";
 
@@ -57,33 +56,15 @@ export default function StreamersPage() {
   }, [q]);
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.home")}
-        </Link>
-        <Link
-          href="/analytics"
-          className="inline-flex items-center gap-1 rounded-full border border-brand/30 bg-brand/5 px-3 py-1.5 text-xs font-bold text-brand shadow-sm transition-colors hover:bg-brand/10"
-        >
-          {t("nav.analytics")}
-        </Link>
-        <span className="ml-auto">
-          <LangToggle />
-        </span>
-      </div>
-
-      <h1 className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+    <main className="mx-auto max-w-3xl px-4 lg:max-w-6xl 2xl:max-w-7xl py-6 sm:py-10">
+      <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
         {lang === "en" ? (
           <>
-            Streamer <span className="text-brand">Search</span>
+            Streamer Search
           </>
         ) : (
           <>
-            配信者<span className="text-brand">検索</span>
+            配信者検索
           </>
         )}
       </h1>
@@ -94,7 +75,7 @@ export default function StreamersPage() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={t("st.placeholder")}
-        className="mt-4 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20"
+        className="mt-4 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 lg:max-w-xl text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/20"
       />
 
       <h2 className="mb-2 mt-5 text-sm font-black text-slate-700">
@@ -107,9 +88,9 @@ export default function StreamersPage() {
           {t("st.noResults")}
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <ul className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid lg:grid-cols-2">
           {rows.map((r) => (
-            <li key={`${r.platform}-${r.channel_id}`}>
+            <li key={`${r.platform}-${r.channel_id}`} className="border-b border-slate-100 last:border-b-0 lg:odd:border-r">
               <Link
                 href={`/streamers/${r.platform}/${encodeURIComponent(r.channel_id)}`}
                 className="flex items-center gap-3 p-3 transition-colors hover:bg-slate-50"
