@@ -72,12 +72,18 @@ function Icon({ r, size = 32 }: { r: Row; size?: number }) {
 }
 
 // compact: トップの PC 表示で右の細い列に置くとき、中の2列を1列にする
+// hold: 上の一覧が決まるまで出さない（先に出すと、一覧が届いたときに位置が大きく動くため）
+// onSettled: 読み終わったら（データが無い・失敗のときも）知らせる
 export default function YesterdayHighlights({
   game,
   compact = false,
+  hold = false,
+  onSettled,
 }: {
   game: "all" | GameId;
   compact?: boolean;
+  hold?: boolean;
+  onSettled?: () => void;
 }) {
   const { lang, t } = useLang();
   const [data, setData] = useState<Highlights | null>(null);
@@ -92,13 +98,16 @@ export default function YesterdayHighlights({
       })
       .catch(() => {
         /* 出さないだけ */
+      })
+      .finally(() => {
+        if (alive) onSettled?.();
       });
     return () => {
       alive = false;
     };
-  }, [game]);
+  }, [game, onSettled]);
 
-  if (!data?.day || data.top.length === 0) return null;
+  if (hold || !data?.day || data.top.length === 0) return null;
 
   const ja = lang === "ja";
   const num = (n: number) => n.toLocaleString(ja ? "ja-JP" : "en-US");

@@ -17,6 +17,7 @@ const SORT_KEYS = {
   name: "sort.name",
   elapsed: "sort.elapsed",
 } as const;
+const HL_WAIT_MS = 2_000; // 0件のとき、昨日の見どころが届くのを待つ上限
 const REFRESH_MS = 60_000; // 1分ごとに自動更新（Supabaseを読むだけ。外部APIは叩かない）
 
 function relativeTime(iso: string | null, lang: Lang): string {
@@ -58,9 +59,12 @@ export default function Home() {
   const [peakAt, setPeakAt] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("viewers");
   const [game, setGame] = useState<"all" | GameId>("all"); // タイトル切り替え（既定=全タイトル）
+  const [loadedGame, setLoadedGame] = useState<"all" | GameId>("all"); // いま手元にあるデータのタイトル（切り替え直後は game とずれる）
   const [tag, setTag] = useState<TagId | null>(null); // タグでの絞り込み（null=絞り込まない）
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<boolean>(false);
+  const [hlSettled, setHlSettled] = useState(false); // 昨日の見どころを一度読み終えたか（待ち切れなかったときも true）
+  const onHlSettled = useCallback(() => setHlSettled(true), []);
   const [isAdmin, setIsAdmin] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -80,6 +84,7 @@ export default function Home() {
       setPreviousTotal(data.previous_total ?? null);
       setPeakViewers(data.peak_viewers ?? null);
       setPeakAt(data.peak_at ?? null);
+      setLoadedGame(game);
       setError(false);
     } catch {
       setError(true);
@@ -119,6 +124,13 @@ export default function Home() {
     };
   }, [load]);
 
+  // 見どころが遅いときは待ち切らずに、0件の画面を先に出す
+  useEffect(() => {
+    if (loading || hlSettled) return;
+    const id = setTimeout(onHlSettled, HL_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [loading, hlSettled, onHlSettled]);
+
   // ログイン済み（管理者）のときだけ、管理ページへのボタンを表示する。
   // 認証Cookieは httpOnly でJSから読めないため、保護APIの応答で判定する。
   useEffect(() => {
@@ -131,6 +143,17 @@ export default function Home() {
   const twViewers = twitch.reduce((s, x) => s + (x.viewers ?? 0), 0);
   const grandTotal = ytViewers + twViewers;
   const streamCount = youtube.length + twitch.length;
+  // 0件のときは、見どころもそろってから一度に切り替える（別々に出すと、読んでいる途中で画面が2回動く）
+  const pending = loading || (streamCount === 0 && !hlSettled);
+  // 配信が0件（読み込み中は除く）。0ばかりの枠と並び替えを引っ込め、昨日の見どころを前に出す
+  const isEmpty = !pending && streamCount === 0;
+  // タイトルを絞っているときは、ほかのタイトルの配信まで無いように読めないよう名前を入れる
+  const emptyGame = GAMES.find((g) => g.id === loadedGame);
+  const emptyText = !emptyGame
+    ? t("list.empty")
+    : lang === "en"
+      ? `No ${gameLabel(emptyGame, lang)} channels are live right now.`
+      : `${gameLabel(emptyGame, lang)}の配信はいまありません。`;
   const ytPct = grandTotal > 0 ? (ytViewers / grandTotal) * 100 : 0;
   const twPct = grandTotal > 0 ? (twViewers / grandTotal) * 100 : 0;
   // 前回取得からの増減（前回値が取れているときだけ表示）
@@ -294,11 +317,17 @@ export default function Home() {
         </ul>
       </header>
 
-      {/* PC(lg 以上)は左に配信一覧、右に人数と昨日の見どころ。スマホは枠を消して order で今までの縦の順に並べる */}
-      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
-      <div className="contents lg:block lg:min-w-0">
+      {/* PC(lg 以上)は左に配信一覧、右に人数と昨日の見どころ。スマホは枠を消して order で今までの縦の順に並べる。
+          0件のときは PC でも左右の枠を消し、見どころを左の広い列に置く（人数は右のまま）。
+          見どころの部品は置き場所を CSS で変えるだけなので、作り直し（再取得）は起きない */}
+      <div
+        className={`flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-6 ${
+          isEmpty ? "lg:grid-rows-[auto_auto_auto_1fr]" : ""
+        }`}
+      >
+      <div className={`contents ${isEmpty ? "" : "lg:block lg:min-w-0"}`}>
       {/* タイトル切り替えタブ */}
-      <div className="order-1 mb-4 flex flex-wrap items-center gap-1 lg:order-none">
+      <div className="order-1 mb-4 flex flex-wrap items-center gap-1 lg:order-none lg:col-start-1">
         <button
           onClick={() => setGame("all")}
           className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
@@ -326,14 +355,15 @@ export default function Home() {
       </div>
 
       {/* スコアボード(スマホではここ。PC では右の列に同じものを出す) */}
-      <div className="order-2 mb-5 space-y-2.5 lg:hidden">{scoreboard}</div>
+      {!isEmpty && <div className="order-2 mb-5 space-y-2.5 lg:hidden">{scoreboard}</div>}
 
       {/* 大会看板（SENSEKI FEVER）に登録された大会の時間帯だけ出る特設枠 */}
-      <div className="order-3 lg:order-none">
+      <div className="order-3 lg:order-none lg:col-start-1">
         <TournamentSpotlight streams={[...youtube, ...twitch]} game={game} />
       </div>
 
-      {/* コントロール */}
+      {/* コントロール（並べるものが無い0件のときは出さない） */}
+      {!isEmpty && (
       <div className="order-4 mb-4 flex flex-wrap items-center gap-y-2 px-1 lg:order-none">
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-xs text-slate-400">{t("home.sort")}</span>
@@ -382,16 +412,32 @@ export default function Home() {
           </div>
         )}
       </div>
+      )}
 
-      <div className="order-5 lg:order-none">
+      <div className="order-5 lg:order-none lg:col-start-1">
       {error && (
         <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
           {t("common.fetchError")}
         </div>
       )}
 
-      {loading ? (
+      {pending ? (
         <div className="py-16 text-center text-slate-400">{t("common.loading")}</div>
+      ) : isEmpty ? (
+        // 取得に失敗しているときは「配信はない」と言い切れないので、上のエラーだけを見せる
+        !error && (
+          <div>
+            <p className="text-[15px] font-bold text-slate-900">{emptyText}</p>
+            {/* PC は右の枠に本日ピークがあるので、スマホだけ添える */}
+            {peakViewers != null && peakViewers > 0 && peakAt && (
+              <p className="mt-1 text-xs text-slate-500 lg:hidden">
+                {lang === "en"
+                  ? `Today's peak was ${peakViewers.toLocaleString("en-US")} viewers around ${jstTime(peakAt)} JST.`
+                  : `今日のピークは ${jstTime(peakAt)} ごろの ${peakViewers.toLocaleString("ja-JP")}人です。`}
+              </p>
+            )}
+          </div>
+        )
       ) : (
         <StreamList
           streams={[...youtube, ...twitch]}
@@ -404,10 +450,12 @@ export default function Home() {
       </div>
       </div>
 
-      <div className="contents lg:sticky lg:top-4 lg:block">
-        <div className="order-2 hidden space-y-2.5 lg:block">{scoreboard}</div>
-        <div className="order-6 lg:order-none">
-          <YesterdayHighlights game={game} compact />
+      <div className={`contents ${isEmpty ? "" : "lg:sticky lg:top-4 lg:block"}`}>
+        <div className="order-2 hidden space-y-2.5 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:block">
+          {scoreboard}
+        </div>
+        <div className="order-6 lg:order-none lg:col-start-1">
+          <YesterdayHighlights game={game} compact={!isEmpty} hold={pending} onSettled={onHlSettled} />
         </div>
       </div>
       </div>
