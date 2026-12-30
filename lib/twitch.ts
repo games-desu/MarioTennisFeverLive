@@ -53,20 +53,40 @@ async function getToken(clientId: string, secret: string, forceRefresh = false):
   return token;
 }
 
+// 一時的な失敗（5xx・通信エラー）で再試行するまでの待ち時間
+const RETRY_DELAY_MS = 1000;
+
 /**
  * helix への GET。キャッシュ済みトークンで叩き、401 のときだけ
  * トークンを取り直して1回だけ再試行する（失効の自動復帰）。
+ * 5xx と通信エラーも、少し待って1回だけ再試行する。Twitch が一瞬 503 を返した
+ * だけで、その回の収集が丸ごと抜けるのを防ぐため（2026-11-25 に実例）。
+ * 2回目も失敗したら、その結果（応答または例外）をそのまま呼び出し元に返す。
  */
 export async function helixGet(
   url: string,
   clientId: string,
   secret: string,
 ): Promise<Response> {
-  const call = async (token: string) =>
+  const callOnce = (token: string) =>
     fetch(url, {
       headers: { "Client-Id": clientId, Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
+  const call = async (token: string): Promise<Response> => {
+    let reason: string;
+    try {
+      const first = await callOnce(token);
+      if (first.status < 500) return first;
+      reason = String(first.status);
+      await first.body?.cancel();
+    } catch (e) {
+      reason = e instanceof Error ? e.message : String(e);
+    }
+    console.warn(`[Twitch] 一時的な失敗のため再試行します: ${reason}`);
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    return callOnce(token);
+  };
 
   let res = await call(await getToken(clientId, secret));
   if (res.status === 401) {
